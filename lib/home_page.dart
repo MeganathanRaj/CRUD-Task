@@ -27,22 +27,6 @@ class _HomePageState extends State<HomePage> {
   final List<String> specimenList = ['Blood', 'Tissue', 'Sputum'];
   final List<String> containerList = ['Tube', 'Bottle', 'Box'];
 
-  // ← NEW method list
-  final List<String> methodList = [
-    'Colorimetry',
-    'Immunoturbidimetry',
-    'Electrochemiluminescence (ECLIA)',
-    'Enzyme-Linked Immunosorbent Assay (ELISA)',
-    'Flow Cytometry',
-    'Gas Chromatography (GC)',
-    'High-Performance Liquid Chromatography (HPLC)',
-    'Ion-Selective Electrode (ISE)',
-    'Nephelometry',
-    'PCR (Polymerase Chain Reaction)',
-    'Potentiometry',
-    'Spectrophotometry',
-    'Western Blot',
-  ];
 
   /// ---------------- Category Text --------------------//
 
