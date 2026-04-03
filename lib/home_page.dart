@@ -16,6 +16,9 @@ class _HomePageState extends State<HomePage> {
   final TextEditingController methodController = TextEditingController();
   final TextEditingController instructController = TextEditingController();
   List<TextEditingController> categoryController = [TextEditingController()];
+  List<List<TextEditingController>> optionControllers = [
+    [TextEditingController()],
+  ];
   String? selectedSpecimen;
   String? selectedContainer;
   String? selectedInstrument;
@@ -27,12 +30,12 @@ class _HomePageState extends State<HomePage> {
   final List<String> specimenList = ['Blood', 'Tissue', 'Sputum'];
   final List<String> containerList = ['Tube', 'Bottle', 'Box'];
 
-
   /// ---------------- Category Text --------------------//
 
   void addSubTest() {
     setState(() {
       categoryController.add(TextEditingController());
+      optionControllers.add([TextEditingController()]);
     });
   }
 
@@ -40,15 +43,25 @@ class _HomePageState extends State<HomePage> {
     setState(() {
       categoryController[index].dispose();
       categoryController.removeAt(index);
+
+      for (var c in optionControllers[index]) {
+        c.dispose();
+      }
+      optionControllers.removeAt(index);
     });
   }
 
-  @override
-  void dispose() {
-    for (var c in categoryController) {
-      c.dispose();
-    }
-    super.dispose();
+  void addOption(int subIndex) {
+    setState(() {
+      optionControllers[subIndex].add(TextEditingController());
+    });
+  }
+
+  void removeOption(int subIndex, int optIndex) {
+    setState(() {
+      optionControllers[subIndex][optIndex].dispose();
+      optionControllers[subIndex].removeAt(optIndex);
+    });
   }
 
   /// --------------- Volume Controller ----------------//
@@ -189,88 +202,267 @@ class _HomePageState extends State<HomePage> {
 
                       _label("Category"),
                       const SizedBox(height: 10),
-                      Row(
+                      // Row(
+                      //   children: [
+                      //     Column(
+                      //       children: [
+                      //         ...List.generate(categoryController.length, (
+                      //           index,
+                      //         ) {
+                      //           return Padding(
+                      //             padding: const EdgeInsets.all(1.0),
+                      //             child: Row(
+                      //               children: [
+                      //                 Expanded(
+                      //                   child: TextFormField(
+                      //                     controller: categoryController[index],
+                      //                     decoration: InputDecoration(
+                      //                       hintText: "Enter Sub Test",
+                      //                       border: OutlineInputBorder(
+                      //                         borderRadius: BorderRadius.circular(10),
+                      //                         borderSide: BorderSide(
+                      //                           color: Colors.grey,
+                      //                           width: 2,
+                      //                         ),
+                      //                       ),
+                      //                       enabledBorder: OutlineInputBorder(
+                      //                         borderRadius: BorderRadius.circular(10),
+                      //                         borderSide: const BorderSide(
+                      //                           color: Colors.grey,
+                      //                           width: 2,
+                      //                         ),
+                      //                       ),
+                      //                     ),
+                      //                   ),
+                      //                 ),
+                      //                 const SizedBox(width: 10),
+                      //                 CircleAvatar(
+                      //                   radius: 16,
+                      //                   backgroundColor: Colors.red,
+                      //                   child: IconButton(
+                      //                     padding: EdgeInsets.zero,
+                      //                     icon: const Icon(
+                      //                       Icons.close,
+                      //                       size: 16,
+                      //                       color: Colors.white,
+                      //                     ),
+                      //                     onPressed: () => removeSubTest(index),
+                      //                   ),
+                      //                 ),
+                      //               ],
+                      //             ),
+                      //           );
+                      //         }),
+                      //         const SizedBox(height: 10),
+                      //         Row(
+                      //           children: [
+                      //             SizedBox(
+                      //               height: 40,
+                      //               child: ElevatedButton(
+                      //                 style: ElevatedButton.styleFrom(
+                      //                   backgroundColor: Colors.green,
+                      //                   shape: RoundedRectangleBorder(
+                      //                     borderRadius: BorderRadius.circular(30),
+                      //                   ),
+                      //                 ),
+                      //                 onPressed: addSubTest,
+                      //                 child: const Text(
+                      //                   "Add Sub Test",
+                      //                   style: TextStyle(
+                      //                     fontSize: 12.0,
+                      //                     fontWeight: FontWeight.w500,
+                      //                     color: Colors.white,
+                      //                   ),
+                      //                 ),
+                      //               ),
+                      //             ),
+                      //           ],
+                      //         ),
+                      //       ],
+                      //     ),
+                      //   ],
+                      // ),
+                      // ── Category Section ──
+                      Column(
                         children: [
-                          Expanded(
-                            child: Column(
-                              children: [
-                                ...List.generate(categoryController.length, (
-                                  index,
-                                ) {
-                                  return Padding(
-                                    padding: const EdgeInsets.all(1.0),
-                                    child: Row(
-                                      children: [
-                                        Expanded(
-                                          child: TextFormField(
-                                            controller: categoryController[index],
-                                            decoration: InputDecoration(
-                                              hintText: "Enter Sub Test",
-                                              border: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(10),
-                                                borderSide: BorderSide(
-                                                  color: Colors.grey,
-                                                  width: 2,
-                                                ),
+                          ...List.generate(categoryController.length, (index) {
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8.0),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  // ── Sub Test Row ──
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: TextFormField(
+                                          controller: categoryController[index],
+                                          decoration: InputDecoration(
+                                            hintText: "Enter Sub Test",
+                                            border: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(
+                                                10,
                                               ),
-                                              enabledBorder: OutlineInputBorder(
-                                                borderRadius: BorderRadius.circular(10),
-                                                borderSide: const BorderSide(
-                                                  color: Colors.grey,
-                                                  width: 2,
-                                                ),
+                                              borderSide: const BorderSide(
+                                                color: Colors.grey,
+                                                width: 2,
                                               ),
                                             ),
-                                          ),
-                                        ),
-                                        const SizedBox(width: 10),
-                                        CircleAvatar(
-                                          radius: 16,
-                                          backgroundColor: Colors.red,
-                                          child: IconButton(
-                                            padding: EdgeInsets.zero,
-                                            icon: const Icon(
-                                              Icons.close,
-                                              size: 16,
-                                              color: Colors.white,
+                                            enabledBorder: OutlineInputBorder(
+                                              borderRadius: BorderRadius.circular(
+                                                10,
+                                              ),
+                                              borderSide: const BorderSide(
+                                                color: Colors.grey,
+                                                width: 2,
+                                              ),
                                             ),
-                                            onPressed: () => removeSubTest(index),
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  );
-                                }),
-                                const SizedBox(height: 10),
-                                Row(
-                                  children: [
-                                    SizedBox(
-                                      height: 40,
-                                      child: ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                          backgroundColor: Colors.green,
-                                          shape: RoundedRectangleBorder(
-                                            borderRadius: BorderRadius.circular(30),
-                                          ),
-                                        ),
-                                        onPressed: addSubTest,
-                                        child: const Text(
-                                          "Add Sub Test",
-                                          style: TextStyle(
-                                            fontSize: 12.0,
-                                            fontWeight: FontWeight.w500,
-                                            color: Colors.white,
                                           ),
                                         ),
                                       ),
-                                    ),
-                                  ],
+                                      const SizedBox(width: 10),
+                                      CircleAvatar(
+                                        radius: 16,
+                                        backgroundColor: Colors.red,
+                                        child: IconButton(
+                                          padding: EdgeInsets.zero,
+                                          icon: const Icon(
+                                            Icons.close,
+                                            size: 16,
+                                            color: Colors.white,
+                                          ),
+                                          onPressed: () => removeSubTest(index),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+
+                                  const SizedBox(height: 6),
+
+                                  // ── Options List ──
+                                  ...List.generate(optionControllers[index].length, (
+                                      optIndex,
+                                      ) {
+                                    return Padding(
+                                      padding: const EdgeInsets.only(
+                                        left: 20.0,
+                                        top: 4.0,
+                                      ),
+                                      child: Row(
+                                        children: [
+                                          Expanded(
+                                            child: TextFormField(
+                                              controller:
+                                              optionControllers[index][optIndex],
+                                              decoration: InputDecoration(
+                                                hintText:
+                                                "Enter Option ${optIndex + 1}",
+                                                border: OutlineInputBorder(
+                                                  borderRadius:
+                                                  BorderRadius.circular(10),
+                                                  borderSide: const BorderSide(
+                                                    color: Colors.grey,
+                                                    width: 2,
+                                                  ),
+                                                ),
+                                                enabledBorder: OutlineInputBorder(
+                                                  borderRadius:
+                                                  BorderRadius.circular(10),
+                                                  borderSide: const BorderSide(
+                                                    color: Colors.grey,
+                                                    width: 2,
+                                                  ),
+                                                ),
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(width: 10),
+                                          CircleAvatar(
+                                            radius: 16,
+                                            backgroundColor: Colors.red,
+                                            child: IconButton(
+                                              padding: EdgeInsets.zero,
+                                              icon: const Icon(
+                                                Icons.close,
+                                                size: 16,
+                                                color: Colors.white,
+                                              ),
+                                              onPressed: () =>
+                                                  removeOption(index, optIndex),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    );
+                                  }),
+
+                                  // ── Add Option Button ──
+                                  Column(
+                                    children: [
+                                      Padding(
+                                        padding: const EdgeInsets.only(
+                                          left: 20.0,
+                                          top: 8.0,
+                                        ),
+                                        child: SizedBox(
+                                          height: 35,
+                                          child: ElevatedButton(
+                                            style: ElevatedButton.styleFrom(
+                                              backgroundColor: Colors.blue,
+                                              shape: RoundedRectangleBorder(
+                                                borderRadius: BorderRadius.circular(30),
+                                              ),
+                                            ),
+                                            onPressed: () => addOption(index),
+                                            child: const Text(
+                                              "Add Option",
+                                              style: TextStyle(
+                                                fontSize: 12.0,
+                                                fontWeight: FontWeight.w500,
+                                                color: Colors.white,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ],
+                              ),
+                            );
+                          }),
+                        ],
+                      ),
+
+                      // ── Add Sub Test Button ──
+                      Column(
+                        children: [
+                          Container(
+                            alignment: Alignment.centerLeft,
+                            child: SizedBox(
+                              height: 40,
+                              child: ElevatedButton(
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: Colors.green,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(30),
+                                  ),
                                 ),
-                              ],
+                                onPressed: addSubTest,
+                                child: const Text(
+                                  "Add Sub Test",
+                                  style: TextStyle(
+                                    fontSize: 12.0,
+                                    fontWeight: FontWeight.w500,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                              ),
                             ),
                           ),
                         ],
                       ),
+
                       const SizedBox(height: 20),
 
                       _label("Description"),
