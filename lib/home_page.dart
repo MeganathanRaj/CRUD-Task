@@ -1,4 +1,10 @@
+import 'dart:io';
+import 'package:api_crud_task/services/api_services.dart';
+import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'dart:convert';
+import 'dart:developer' as developer;
 
 class HomePage extends StatefulWidget {
   const HomePage({super.key});
@@ -27,8 +33,21 @@ class _HomePageState extends State<HomePage> {
   bool inOpen = false;
   bool benchOpen = false;
   bool orderOpen = false;
-  final List<String> specimenList = ['Blood', 'Tissue', 'Sputum'];
-  final List<String> containerList = ['Tube', 'Bottle', 'Box'];
+  File? selectedFile;
+  // final List<String> specimenList = ['Blood', 'Tissue', 'Sputum'];
+  // final List<String> containerList = ['Tube', 'Bottle', 'Box'];
+
+  final Map<String, int> specimenMap = {
+    'Blood': 1,
+    'Tissue': 2,
+    'Sputum': 3,
+  };
+
+  final Map<String, int> containerMap = {
+    'Tube': 1,
+    'Bottle': 2,
+    'Box': 3,
+  };
 
   /// ---------------- Category Text --------------------//
 
@@ -156,14 +175,51 @@ class _HomePageState extends State<HomePage> {
   ];
 
   /// ------------- Order of Draw List -------------//
-  List<String> orderOfDrawList = [
-    "Blood Culture (Yellow)",
-    "Sodium Citrate (Light Blue)",
-    "Serum (Red / Gold)",
-    "Heparin (Green)",
-    "EDTA (Lavender)",
-    "Fluoride (Gray)",
-  ];
+  // List<String> orderOfDrawList = [
+  //   "Blood Culture (Yellow)",
+  //   "Sodium Citrate (Light Blue)",
+  //   "Serum (Red / Gold)",
+  //   "Heparin (Green)",
+  //   "EDTA (Lavender)",
+  //   "Fluoride (Gray)",
+  // ];
+
+  final Map<String, int> orderOfDrawMap = {
+    "Blood Culture (Yellow)": 1,
+    "Sodium Citrate (Light Blue)": 2,
+    "Serum (Red / Gold)": 3,
+    "Heparin (Green)": 4,
+    "EDTA (Lavender)": 5,
+    "Fluoride (Gray)": 6,
+  };
+
+  List<File> selectedImages = [];
+  final ImagePicker _picker = ImagePicker();
+
+  /// ✅ Pick Multiple Images (Gallery Only)
+  Future<void> pickImage() async {
+    final List<XFile>? images = await _picker.pickMultiImage();
+
+    if (images != null && images.isNotEmpty) {
+      setState(() {
+        selectedImages.addAll(
+          images.map((e) => File(e.path)),
+        );
+      });
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text("No images selected")),
+      );
+    }
+  }
+
+  /// ✅ Remove Image
+  void removeImage(int index) {
+    setState(() {
+      selectedImages.removeAt(index);
+    });
+  }
+
 
   @override
   Widget build(BuildContext context) {
@@ -300,18 +356,16 @@ class _HomePageState extends State<HomePage> {
                                           decoration: InputDecoration(
                                             hintText: "Enter Sub Test",
                                             border: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(
-                                                10,
-                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
                                               borderSide: const BorderSide(
                                                 color: Colors.grey,
                                                 width: 2,
                                               ),
                                             ),
                                             enabledBorder: OutlineInputBorder(
-                                              borderRadius: BorderRadius.circular(
-                                                10,
-                                              ),
+                                              borderRadius:
+                                                  BorderRadius.circular(10),
                                               borderSide: const BorderSide(
                                                 color: Colors.grey,
                                                 width: 2,
@@ -341,8 +395,8 @@ class _HomePageState extends State<HomePage> {
 
                                   // ── Options List ──
                                   ...List.generate(optionControllers[index].length, (
-                                      optIndex,
-                                      ) {
+                                    optIndex,
+                                  ) {
                                     return Padding(
                                       padding: const EdgeInsets.only(
                                         left: 20.0,
@@ -353,26 +407,30 @@ class _HomePageState extends State<HomePage> {
                                           Expanded(
                                             child: TextFormField(
                                               controller:
-                                              optionControllers[index][optIndex],
+                                                  optionControllers[index][optIndex],
                                               decoration: InputDecoration(
                                                 hintText:
-                                                "Enter Option ${optIndex + 1}",
+                                                    "Enter Option ${optIndex + 1}",
                                                 border: OutlineInputBorder(
                                                   borderRadius:
-                                                  BorderRadius.circular(10),
+                                                      BorderRadius.circular(10),
                                                   borderSide: const BorderSide(
                                                     color: Colors.grey,
                                                     width: 2,
                                                   ),
                                                 ),
-                                                enabledBorder: OutlineInputBorder(
-                                                  borderRadius:
-                                                  BorderRadius.circular(10),
-                                                  borderSide: const BorderSide(
-                                                    color: Colors.grey,
-                                                    width: 2,
-                                                  ),
-                                                ),
+                                                enabledBorder:
+                                                    OutlineInputBorder(
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            10,
+                                                          ),
+                                                      borderSide:
+                                                          const BorderSide(
+                                                            color: Colors.grey,
+                                                            width: 2,
+                                                          ),
+                                                    ),
                                               ),
                                             ),
                                           ),
@@ -410,7 +468,8 @@ class _HomePageState extends State<HomePage> {
                                             style: ElevatedButton.styleFrom(
                                               backgroundColor: Colors.blue,
                                               shape: RoundedRectangleBorder(
-                                                borderRadius: BorderRadius.circular(30),
+                                                borderRadius:
+                                                    BorderRadius.circular(30),
                                               ),
                                             ),
                                             onPressed: () => addOption(index),
@@ -501,7 +560,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                           const SizedBox(height: 20),
                           if (isOpen)
-                            _dropdownList(specimenList, (item) {
+                            _dropdownList(specimenMap.keys.toList(), (item) {
                               setState(() {
                                 selectedSpecimen = item;
                                 isOpen = false;
@@ -521,7 +580,7 @@ class _HomePageState extends State<HomePage> {
                           ),
                           const SizedBox(height: 20),
                           if (inOpen)
-                            _dropdownList(containerList, (item) {
+                            _dropdownList(containerMap.keys.toList(), (item) {
                               setState(() {
                                 selectedContainer = item;
                                 inOpen = false;
@@ -582,7 +641,7 @@ class _HomePageState extends State<HomePage> {
                           const SizedBox(height: 20),
                           if (orderOpen)
                             _scrollableDropdownList(
-                              items: orderOfDrawList,
+                              items: orderOfDrawMap.keys.toList(),
                               scrollController: _scrollController,
                               onSelect: (item) {
                                 setState(() {
@@ -632,6 +691,106 @@ class _HomePageState extends State<HomePage> {
                         hint: "Maximum Value",
                       ),
                       const SizedBox(height: 20),
+                      Column(
+                        children: [
+                          /// 🔹 Upload Box
+                          GestureDetector(
+                            onTap: pickImage,
+                            child: DottedBorder(
+                              child: Container(
+                                height: 150,
+                                width: double.infinity,
+                                decoration: BoxDecoration(
+                                  color: Colors.grey.shade100,
+                                  borderRadius: BorderRadius.circular(15),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: const [
+                                    Icon(
+                                      Icons.cloud_upload,
+                                      size: 40,
+                                      color: Colors.grey,
+                                    ),
+                                    SizedBox(height: 10),
+                                    Text(
+                                      "Upload Image",
+                                      style: TextStyle(
+                                        color: Colors.grey,
+                                        fontSize: 16,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+
+                          const SizedBox(height: 15),
+
+                          /// 🔹 Image Preview List
+                          if (selectedImages.isNotEmpty)
+                            SizedBox(
+                              height: 100,
+                              child: ListView.builder(
+                                scrollDirection: Axis.horizontal,
+                                itemCount: selectedImages.length,
+                                itemBuilder: (context, index) {
+                                  return Stack(
+                                    children: [
+                                      Container(
+                                        margin: const EdgeInsets.only(right: 10),
+                                        width: 100,
+                                        height: 100,
+                                        decoration: BoxDecoration(
+                                          borderRadius: BorderRadius.circular(10),
+                                        ),
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(10),
+                                          child: Image.file(
+                                            selectedImages[index],
+                                            fit: BoxFit.cover,
+                                          ),
+                                        ),
+                                      ),
+
+                                      Positioned(
+                                        top: -5,
+                                        right: -5,
+                                        child: GestureDetector(
+                                          onTap: () => removeImage(index),
+                                          child: Container(
+                                            height: 26,
+                                            width: 26,
+                                            decoration: BoxDecoration(
+                                              color: Colors.white,
+                                              shape: BoxShape.circle,
+                                              border: Border.all(
+                                                color: Colors.grey.shade300,
+                                                width: 1,
+                                              ),
+                                              boxShadow: const [
+                                                BoxShadow(
+                                                  color: Colors.black12,
+                                                  blurRadius: 3,
+                                                ),
+                                              ],
+                                            ),
+                                            child: const Icon(
+                                              Icons.close,
+                                              size: 16,
+                                              color: Colors.red,
+                                            ),
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  );
+                                },
+                              ),
+                            )
+                        ],
+                      ),
 
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
@@ -665,7 +824,84 @@ class _HomePageState extends State<HomePage> {
                                   borderRadius: BorderRadius.circular(30),
                                 ),
                               ),
-                              onPressed: () {},
+                              onPressed: () async {
+                                if (!_formKey.currentState!.validate()) return;
+
+                                List<Map<String, dynamic>> subTests = [];
+
+                                for (int i = 0; i < categoryController.length; i++) {
+                                  subTests.add({
+                                    "sub_test_name": categoryController[i].text,
+                                    "sub_options": optionControllers[i]
+                                        .map((e) => e.text)
+                                        .toList(),
+
+                                    "sub_child": optionControllers[i]
+                                        .map((e) => "")
+                                        .toList(),
+
+                                  });
+                                }
+                                final debugPayload = {
+                                  "testName": testNameController.text,
+                                  "testCode": testCodeController.text,
+                                  "description": descriptionController.text,
+                                  "specimenType": specimenMap[selectedSpecimen] ?? 0,
+                                  "container": containerMap[selectedContainer] ?? 0,
+                                  "orderOfDraw": orderOfDrawMap[selectedOrderList] ?? 0,
+                                  "volumeMl": volumeController.text,
+                                  "method": methodController.text,
+                                  "price": priceVolume,
+                                  "instrument": selectedInstrument ?? "",
+                                  "additive": additiveController.text,
+                                  "instruction": instructController.text,
+                                  "referenceRange": "${rangeController.text}-${maximumController.text}",
+                                  "status": "Active",
+                                  "subTests": subTests,
+                                  // File paths are logged so you know what is being attached
+                                  "attachedImages": selectedImages.map((e) => e.path).toList(),
+                                };
+
+                                // 2. PRINT TO TERMINAL CONSOLE
+                                developer.log(
+                                  const JsonEncoder.withIndent('  ').convert(debugPayload),
+                                  name: 'API_PAYLOAD',
+                                );
+
+                                bool success = await ApiService.createLabTest(
+                                  testName: testNameController.text,
+                                  testCode: testCodeController.text,
+                                  description: descriptionController.text,
+
+                                  specimenType: specimenMap[selectedSpecimen] ?? 0,
+                                  container: containerMap[selectedContainer] ?? 0,
+                                  orderOfDraw: orderOfDrawMap[selectedOrderList] ?? 0,
+
+                                  volumeMl: volumeController.text,
+                                  method: methodController.text,
+                                  price: priceVolume,
+                                  instrument: selectedInstrument ?? "",
+                                  additive: additiveController.text,
+                                  instruction: instructController.text,
+                                  referenceRange:
+                                  "${rangeController.text}-${maximumController.text}",
+                                  status: "Active",
+                                  subTests: subTests,
+                                  document: selectedImages.isNotEmpty ? selectedImages.first : null,
+                                );
+
+                                if (success) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text("Success ✅")),
+                                  );
+                                  Navigator.pop(context, true);
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text("Failed ❌")),
+
+                                  );
+                                }
+                              },
                               child: const Text(
                                 "Add Lab Test",
                                 style: TextStyle(
