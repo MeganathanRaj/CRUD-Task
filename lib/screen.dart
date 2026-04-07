@@ -71,7 +71,7 @@ class _ScreenPageState extends State<ScreenPage> {
 
       setState(() {
         labTests = data.map((e) {
-          // ✅ Safely handle missing or null reference ranges
+          // Safely handle missing or null reference ranges
           int minR = 0;
           int maxR = 0;
           if (e.referenceRange.isNotEmpty && e.referenceRange.contains('-')) {
@@ -97,7 +97,6 @@ class _ScreenPageState extends State<ScreenPage> {
             minRange: minR,
             maxRange: maxR,
             subTests: e.subTests.map((s) => s.subTestName).toList(),
-            // ✅ Safely handle null/empty subChild values without crashing
             options: e.subTests.map((s) {
               if (s.subChild.isEmpty) return <String>[];
               return s.subChild.split(',');
@@ -266,7 +265,7 @@ class _ScreenPageState extends State<ScreenPage> {
                               Text("Description : ${item.description}"),
                               const Divider(thickness: 2),
                       
-                              // ✅ Used your getter methods here!
+                              // Used your getter methods here!
                               Text(
                                 "Specimen Type : ${getSpecimen(item.specimen)}",
                                 style: const TextStyle(fontWeight: FontWeight.w500),

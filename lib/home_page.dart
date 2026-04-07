@@ -178,14 +178,6 @@ class _HomePageState extends State<HomePage> {
   ];
 
   /// ------------- Order of Draw List -------------//
-  // List<String> orderOfDrawList = [
-  //   "Blood Culture (Yellow)",
-  //   "Sodium Citrate (Light Blue)",
-  //   "Serum (Red / Gold)",
-  //   "Heparin (Green)",
-  //   "EDTA (Lavender)",
-  //   "Fluoride (Gray)",
-  // ];
 
   final Map<String, int> orderOfDrawMap = {
     "Blood Culture (Yellow)": 1,
@@ -284,7 +276,7 @@ class _HomePageState extends State<HomePage> {
     if (_formKey.currentState!.validate()) {
       setState(() => isOpen = true); // Using your loading state variable
 
-      // 1. Prepare SubTests list in the format the API expects
+      // Prepare SubTests list in the format the API expects
       List<Map<String, dynamic>> subTestData = [];
       for (int i = 0; i < categoryController.length; i++) {
         subTestData.add({
@@ -294,7 +286,7 @@ class _HomePageState extends State<HomePage> {
         });
       }
 
-      // 2. Call the update service
+      // Call the update service
       bool success = await ApiService.updateLabTest(
         id: widget.labTest!.id,
         testName: testNameController.text,
