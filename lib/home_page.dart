@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'package:api_crud_task/screen.dart';
 import 'package:api_crud_task/services/api_services.dart';
 import 'package:dotted_border/dotted_border.dart';
 import 'package:flutter/material.dart';
@@ -7,7 +8,9 @@ import 'dart:convert';
 import 'dart:developer' as developer;
 
 class HomePage extends StatefulWidget {
-  const HomePage({super.key});
+  final bool isEdit;
+  final LabTestModel? labTest;
+  const HomePage({super.key, this.isEdit = false, this.labTest});
 
   @override
   State<HomePage> createState() => _HomePageState();
@@ -196,7 +199,7 @@ class _HomePageState extends State<HomePage> {
   List<File> selectedImages = [];
   final ImagePicker _picker = ImagePicker();
 
-  /// ✅ Pick Multiple Images (Gallery Only)
+  /// Pick Multiple Images (Gallery Only)
   Future<void> pickImage() async {
     final List<XFile>? images = await _picker.pickMultiImage();
 
@@ -213,11 +216,122 @@ class _HomePageState extends State<HomePage> {
     }
   }
 
-  /// ✅ Remove Image
+  /// Remove Image
   void removeImage(int index) {
     setState(() {
       selectedImages.removeAt(index);
     });
+  }
+
+  @override
+  void initState() {
+    super.initState();
+
+    if (widget.isEdit && widget.labTest != null) {
+      final data = widget.labTest!;
+
+      /// TEXT FIELDS
+      testNameController.text = data.testName;
+      testCodeController.text = data.testCode;
+      descriptionController.text = data.description;
+      methodController.text = data.method;
+      additiveController.text = data.additive;
+      instructController.text = data.instruction;
+
+      volumeController.text = data.volume.toString();
+      priceController.text = data.price.toString();
+
+
+      rangeController.text = data.minRange.toString();
+      maximumController.text = data.maxRange.toString();
+
+      selectedSpecimen = specimenMap.entries
+          .firstWhere((e) => e.value == data.specimen,
+          orElse: () => const MapEntry("Blood", 1))
+          .key;
+
+      selectedContainer = containerMap.entries
+          .firstWhere((e) => e.value == data.container,
+          orElse: () => const MapEntry("Tube", 1))
+          .key;
+
+      selectedInstrument = data.instrument;
+
+      selectedOrderList = orderOfDrawMap.entries
+          .firstWhere((e) => e.value.toString() == data.orderOfDraw,
+          orElse: () => const MapEntry("Blood Culture (Yellow)", 1))
+          .key;
+
+      /// SUB TESTS
+      categoryController = data.subTests
+          .map((e) => TextEditingController(text: e))
+          .toList();
+
+      optionControllers = data.options.map((optList) {
+        return optList
+            .map((e) => TextEditingController(text: e))
+            .toList();
+      }).toList();
+
+      /// IMAGES (if needed later)
+      selectedImages = data.images;
+    }
+  }
+
+  List<String> existingImages = [];
+
+  Future<void> handleUpdate() async {
+    if (_formKey.currentState!.validate()) {
+      setState(() => isOpen = true); // Using your loading state variable
+
+      // 1. Prepare SubTests list in the format the API expects
+      List<Map<String, dynamic>> subTestData = [];
+      for (int i = 0; i < categoryController.length; i++) {
+        subTestData.add({
+          "sub_test_name": categoryController[i].text,
+          // Combine options into a comma-separated string if that's what your backend uses
+          "sub_child": optionControllers[i].map((e) => e.text).join(','),
+        });
+      }
+
+      // 2. Call the update service
+      bool success = await ApiService.updateLabTest(
+        id: widget.labTest!.id,
+        testName: testNameController.text,
+        testCode: testCodeController.text,
+        description: descriptionController.text,
+        specimenType: specimenMap[selectedSpecimen] ?? 1,
+        container: containerMap[selectedContainer] ?? 1,
+        volumeMl: volumeController.text,
+        method: methodController.text,
+        price: int.tryParse(priceController.text) ?? 0,
+        orderOfDraw: orderOfDrawMap[selectedOrderList] ?? 1,
+        instrument: selectedInstrument ?? "",
+        additive: additiveController.text,
+        instruction: instructController.text,
+        referenceRange: "${rangeController.text}-${maximumController.text}",
+        status: "active", // Or your dynamic status
+        subTests: subTestData,
+        // document: selectedImages.isNotEmpty ? selectedImages.first : null,
+      );
+
+      setState(() => isOpen = false);
+
+      if (success) {
+        if (mounted) {
+          Navigator.pop(context, true); // Send 'true' back to ScreenPage to trigger refresh
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Test Updated Successfully!")),
+          );
+        }
+      } else {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text("Update Failed")),
+          );
+        }
+      }
+    }
   }
 
 
@@ -728,7 +842,7 @@ class _HomePageState extends State<HomePage> {
 
                           const SizedBox(height: 15),
 
-                          /// 🔹 Image Preview List
+                          /// Image Preview List
                           if (selectedImages.isNotEmpty)
                             SizedBox(
                               height: 100,
@@ -832,78 +946,77 @@ class _HomePageState extends State<HomePage> {
                                 for (int i = 0; i < categoryController.length; i++) {
                                   subTests.add({
                                     "sub_test_name": categoryController[i].text,
-                                    "sub_options": optionControllers[i]
-                                        .map((e) => e.text)
-                                        .toList(),
-
-                                    "sub_child": optionControllers[i]
-                                        .map((e) => "")
-                                        .toList(),
-
+                                    "sub_options": optionControllers[i].map((e) => e.text).toList(),
+                                    "sub_child": optionControllers[i].map((e) => "").toList(),
                                   });
                                 }
-                                final debugPayload = {
-                                  "testName": testNameController.text,
-                                  "testCode": testCodeController.text,
-                                  "description": descriptionController.text,
-                                  "specimenType": specimenMap[selectedSpecimen] ?? 0,
-                                  "container": containerMap[selectedContainer] ?? 0,
-                                  "orderOfDraw": orderOfDrawMap[selectedOrderList] ?? 0,
-                                  "volumeMl": volumeController.text,
-                                  "method": methodController.text,
-                                  "price": priceVolume,
-                                  "instrument": selectedInstrument ?? "",
-                                  "additive": additiveController.text,
-                                  "instruction": instructController.text,
-                                  "referenceRange": "${rangeController.text}-${maximumController.text}",
-                                  "status": "Active",
-                                  "subTests": subTests,
-                                  // File paths are logged so you know what is being attached
-                                  "attachedImages": selectedImages.map((e) => e.path).toList(),
-                                };
 
-                                // 2. PRINT TO TERMINAL CONSOLE
-                                developer.log(
-                                  const JsonEncoder.withIndent('  ').convert(debugPayload),
-                                  name: 'API_PAYLOAD',
-                                );
+                                bool success;
 
-                                bool success = await ApiService.createLabTest(
-                                  testName: testNameController.text,
-                                  testCode: testCodeController.text,
-                                  description: descriptionController.text,
-
-                                  specimenType: specimenMap[selectedSpecimen] ?? 0,
-                                  container: containerMap[selectedContainer] ?? 0,
-                                  orderOfDraw: orderOfDrawMap[selectedOrderList] ?? 0,
-
-                                  volumeMl: volumeController.text,
-                                  method: methodController.text,
-                                  price: priceVolume,
-                                  instrument: selectedInstrument ?? "",
-                                  additive: additiveController.text,
-                                  instruction: instructController.text,
-                                  referenceRange:
-                                  "${rangeController.text}-${maximumController.text}",
-                                  status: "Active",
-                                  subTests: subTests,
-                                  document: selectedImages.isNotEmpty ? selectedImages.first : null,
-                                );
+                                if (widget.isEdit) {
+                                  print("Update if condition called");
+                                  /// UPDATE API CALL
+                                  success = await ApiService.updateLabTest(
+                                    id: widget.labTest!.id,
+                                    testName: testNameController.text,
+                                    testCode: testCodeController.text,
+                                    description: descriptionController.text,
+                                    specimenType: specimenMap[selectedSpecimen] ?? 0,
+                                    container: containerMap[selectedContainer] ?? 0,
+                                    orderOfDraw: orderOfDrawMap[selectedOrderList] ?? 0,
+                                    volumeMl: volumeController.text,
+                                    method: methodController.text,
+                                    price: priceVolume,
+                                    instrument: selectedInstrument ?? "",
+                                    additive: additiveController.text,
+                                    instruction: instructController.text,
+                                    referenceRange:
+                                    "${rangeController.text}-${maximumController.text}",
+                                    status: "Active",
+                                    subTests: subTests,
+                                    document:
+                                    selectedImages.isNotEmpty ? selectedImages.first : null,
+                                  );
+                                } else {
+                                  /// CREATE API CALL
+                                  success = await ApiService.createLabTest(
+                                    testName: testNameController.text,
+                                    testCode: testCodeController.text,
+                                    description: descriptionController.text,
+                                    specimenType: specimenMap[selectedSpecimen] ?? 0,
+                                    container: containerMap[selectedContainer] ?? 0,
+                                    orderOfDraw: orderOfDrawMap[selectedOrderList] ?? 0,
+                                    volumeMl: volumeController.text,
+                                    method: methodController.text,
+                                    price: priceVolume,
+                                    instrument: selectedInstrument ?? "",
+                                    additive: additiveController.text,
+                                    instruction: instructController.text,
+                                    referenceRange:
+                                    "${rangeController.text}-${maximumController.text}",
+                                    status: "Active",
+                                    subTests: subTests,
+                                    document:
+                                    selectedImages.isNotEmpty ? selectedImages.first : null,
+                                  );
+                                }
 
                                 if (success) {
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text("Success ✅")),
+                                    SnackBar(
+                                      content: Text(widget.isEdit ? "Updated" : "Created"),
+                                    ),
                                   );
                                   Navigator.pop(context, true);
                                 } else {
+                                  print(success);
                                   ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(content: Text("Failed ❌")),
-
+                                    const SnackBar(content: Text("Failed")),
                                   );
                                 }
                               },
-                              child: const Text(
-                                "Add Lab Test",
+                              child: Text(
+                                widget.isEdit ? "Update Lab Test" : "Add Lab Test",
                                 style: TextStyle(
                                   fontSize: 12.0,
                                   fontWeight: FontWeight.w500,
